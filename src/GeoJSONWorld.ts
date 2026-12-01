@@ -111,9 +111,14 @@ export class WorldBounds {
 // ─── RenderFeature ────────────────────────────────────────────────────────────
 
 export interface RenderFeature {
+    /** The caller's feature with its geometry dropped (see GeoJSONRenderFeature.ts). */
     source: GeoJSONFeatureData;
+    /** The dropped geometry's type, so a clicked feature can get it back from worldGeometry. */
+    sourceGeometryType: GeoJSONGeometry['type'];
     worldGeometry: WorldGeometry;
     bounds: WorldBounds;
+    /** The fill is visible: polygons are hit inside, not only on their outline. */
+    filled: boolean;
     fillStyle: string;
     strokeStyle: string | null;
     strokeWidth: number;
@@ -158,6 +163,38 @@ export function toWorldGeometry(geometry: GeoJSONGeometry): WorldGeometry {
             };
         case 'GeometryCollection':
             return { type: 'Collection', parts: geometry.geometries.map(toWorldGeometry) };
+        case 'Empty':
+            return { type: 'Empty' };
+    }
+}
+
+/**
+ * The inverse of toWorldGeometry, for handing a clicked feature its geometry
+ * back without keeping both copies for every feature. `type` is the original
+ * geometry's type; nested collections of polygons come back as MultiPolygon.
+ */
+export function fromWorldGeometry(world: WorldGeometry, type?: GeoJSONGeometry['type']): GeoJSONGeometry {
+    const ring = (r: WorldRing): LonLat[] => {
+        const out: LonLat[] = [];
+        for (let i = 0; i < r.coords.length; i += 2) out.push({ longitude: worldToLon(r.coords[i]), latitude: worldToLat(r.coords[i + 1]) });
+        return out;
+    };
+    switch (world.type) {
+        case 'Point':
+            return { type: 'Point', longitude: worldToLon(world.wx), latitude: worldToLat(world.wy) };
+        case 'Points':
+            return { type: 'MultiPoint', points: ring(new WorldRing(world.points)) };
+        case 'Line':
+            return type === 'LineString' || (type === undefined && world.rings.length === 1)
+                ? { type: 'LineString', coordinates: world.rings[0] ? ring(world.rings[0]) : [] }
+                : { type: 'MultiLineString', lines: world.rings.map(ring) };
+        case 'Polygon':
+            return { type: 'Polygon', rings: world.rings.map(ring) };
+        case 'Collection':
+            if (type !== 'GeometryCollection' && world.parts.length > 0 && world.parts.every(p => p.type === 'Polygon')) {
+                return { type: 'MultiPolygon', polygons: world.parts.map(p => (p as { rings: WorldRing[] }).rings.map(ring)) };
+            }
+            return { type: 'GeometryCollection', geometries: world.parts.map(p => fromWorldGeometry(p)) };
         case 'Empty':
             return { type: 'Empty' };
     }
