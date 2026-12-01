@@ -78,13 +78,24 @@ test('polygons: inside hits, holes and outside do not', () => {
     assert.equal(hitTestGeometry(0.5, 0.5, { type: 'Polygon', rings: [] }), null);
 });
 
-test('polygons with an explicit line tolerance only hit their outline', () => {
+test('unfilled polygons with an explicit line tolerance only hit their outline', () => {
     const g = { type: 'Polygon', rings: [square(0.2, 0.2, 0.8, 0.8)] };
     const tolSq = 0.01 * 0.01;
     assert.equal(hitTestGeometry(0.5, 0.5, g, tolSq), null, 'deep inside is not a hit with a tolerance');
     const edge = hitTestGeometry(0.5, 0.205, g, tolSq);
     close(edge.wx, 0.5);
     close(edge.wy, 0.2);
+});
+
+test('filled polygons with a tolerance hit inside and near the outline, not in holes', () => {
+    const g = { type: 'Polygon', rings: [square(0.2, 0.2, 0.8, 0.8), square(0.4, 0.4, 0.6, 0.6)] };
+    const tolSq = 0.01 * 0.01;
+    assert.deepEqual(hitTestGeometry(0.3, 0.3, g, tolSq, undefined, true), { wx: 0.3, wy: 0.3, distanceSq: 0 });
+    // Just outside the outline.
+    close(hitTestGeometry(0.5, 0.195, g, tolSq, undefined, true).wy, 0.2);
+    assert.equal(hitTestGeometry(0.5, 0.5, g, tolSq, undefined, true), null, 'deep inside the hole');
+    const parts = { type: 'Collection', parts: [g] };
+    assert.equal(hitTestGeometry(0.3, 0.3, parts, tolSq, undefined, true).distanceSq, 0, 'multipolygon parts too');
 });
 
 test('collections return the closest part; Empty never hits', () => {
@@ -107,11 +118,45 @@ test('renderer.hitTest prefers the topmost (last added) feature and returns lon/
 
     const h = r.hitTest(0, 0);
     assert.equal(h.feature.id, 'upper');
-    assert.equal(h.feature.geometry.type, 'Empty', 'render features drop the lon/lat geometry');
+    // Render features drop the lon/lat geometry; the clicked one gets it back from world coordinates.
+    assert.equal(h.feature.geometry.type, 'Polygon');
+    close(h.feature.geometry.rings[0][2].longitude, 1, 1e-9);
+    close(h.feature.geometry.rings[0][2].latitude, 1, 1e-9);
     close(h.position.longitude, 0);
     close(h.position.latitude, 0);
     assert.equal(r.hitTest(5, 5).feature.id, 'lower');
     assert.equal(r.hitTest(50, 50), null);
+});
+
+test('renderer.hitTest with a pixel tolerance hits inside filled polygons only', () => {
+    const r = new GeoJSONTileRenderer({ tileSize: 256 });
+    const square10 = [[ll(-10, -10), ll(10, -10), ll(10, 10), ll(-10, 10), ll(-10, -10)]];
+    r.update([
+        createGeoJSONFeature({ id: 'filled', geometry: { type: 'Polygon', rings: square10 } }),
+        createGeoJSONFeature({ id: 'outline', fillColor: 0, geometry: { type: 'Polygon', rings: square10.map(ring => ring.map(p => ll(p.longitude + 40, p.latitude))) } }),
+    ], [], style);
+    const tolSq = (10 / (256 * 2 ** 3)) ** 2;
+    assert.equal(r.hitTest(0, 0, tolSq, tolSq)?.feature.id, 'filled');
+    assert.equal(r.hitTest(40, 0, tolSq, tolSq), null, 'the middle of an outline-only polygon');
+    assert.equal(r.hitTest(50, 0, tolSq, tolSq)?.feature.id, 'outline');
+});
+
+test('clicked features get their geometry back in its original type', () => {
+    const r = new GeoJSONTileRenderer();
+    const geometries = {
+        point: { type: 'Point', longitude: 1, latitude: 2 },
+        line: { type: 'LineString', coordinates: [ll(20, 0), ll(30, 0)] },
+        lines: { type: 'MultiLineString', lines: [[ll(40, 0), ll(50, 0)]] },
+        multi: { type: 'MultiPolygon', polygons: [[[ll(60, -5), ll(70, -5), ll(70, 5), ll(60, 5), ll(60, -5)]]] },
+    };
+    r.update(Object.entries(geometries).map(([id, geometry]) => createGeoJSONFeature({ id, geometry })), [], style);
+    assert.equal(r.hitTest(1, 2).feature.geometry.type, 'Point');
+    close(r.hitTest(1, 2).feature.geometry.latitude, 2, 1e-9);
+    assert.equal(r.hitTest(25, 0.001).feature.geometry.type, 'LineString');
+    assert.equal(r.hitTest(45, 0.001).feature.geometry.type, 'MultiLineString');
+    const multi = r.hitTest(65, 0).feature.geometry;
+    assert.equal(multi.type, 'MultiPolygon');
+    close(multi.polygons[0][0][2].longitude, 70, 1e-9);
 });
 
 test('renderer.hitTest snaps to the line and converts back to lon/lat', () => {

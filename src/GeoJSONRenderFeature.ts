@@ -16,7 +16,8 @@ export interface GeoJSONLayerStyle {
  * スタイルを解決し、描画用フィーチャーを組み立てる部分。
  *
  * 元の緯度経度ジオメトリは捨てる。座標は世界座標側が持っており、描画も
- * 当たり判定もそちらを使う。両方持つとメモリが倍になる。
+ * 当たり判定もそちらを使う。両方持つとメモリが倍になる。クリックされた
+ * フィーチャーにだけ、世界座標から作り直したジオメトリを渡す。
  *
  * android-sdk の `GeoJSONRenderFeature.kt` / ios-sdk の同名ファイルと同じ。
  */
@@ -69,8 +70,10 @@ export function buildRenderFeature(
     return {
         // Strip geometry from source; worldGeometry holds all coords for rendering
         source: { ...source, geometry: { type: 'Empty' } },
+        sourceGeometryType: geometry.type,
         worldGeometry,
         bounds,
+        filled: colorAlpha(fillColor) > 0,
         fillStyle: argbToCss(fillColor),
         strokeStyle,
         strokeWidth,

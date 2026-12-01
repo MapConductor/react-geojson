@@ -13,6 +13,7 @@ import { LruCache } from './GeoJSONTileCache';
 import { hitTestGeometry, HIT_LINE_TOLERANCE, HIT_POINT_TOLERANCE } from './GeoJSONHitTester';
 import { createCanvas, type Ctx2D } from './GeoJSONTileCache';
 import {
+    fromWorldGeometry,
     lonToWorld,
     latToWorld,
     worldToLon,
@@ -282,10 +283,11 @@ export class GeoJSONTileRenderer implements TileProvider {
         for (let i = candidates.length - 1; i >= 0; i--) {
             const feature = s.features[candidates[i]];
             if (!feature.bounds.intersects(wx - tolerance, wy - tolerance, wx + tolerance, wy + tolerance)) continue;
-            const hit = hitTestGeometry(wx, wy, feature.worldGeometry, lineTolSq, pointTolSq);
+            const hit = hitTestGeometry(wx, wy, feature.worldGeometry, lineTolSq, pointTolSq, feature.filled);
             if (hit) {
                 return {
-                    feature: feature.source,
+                    // Only the clicked feature pays for its geometry again.
+                    feature: { ...feature.source, geometry: fromWorldGeometry(feature.worldGeometry, feature.sourceGeometryType) },
                     position: createGeoPoint({
                         longitude: worldToLon(hit.wx),
                         latitude: worldToLat(hit.wy),

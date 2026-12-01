@@ -24,7 +24,21 @@ export interface GeometryHit {
     readonly distanceSq: number;
 }
 
-export function hitTestGeometry(wx: number, wy: number, geometry: WorldGeometry, lineTolSq?: number, pointTolSq?: number): GeometryHit | null {
+/**
+ * `filled`: the polygon is drawn with a visible fill. A filled polygon is hit
+ * anywhere inside it, and with a line tolerance also near its outline. An
+ * unfilled one, drawn as an outline only, is hit only near that outline when a
+ * tolerance is given — clicking through the empty middle of a boundary should
+ * reach what lies beneath.
+ */
+export function hitTestGeometry(
+    wx: number,
+    wy: number,
+    geometry: WorldGeometry,
+    lineTolSq?: number,
+    pointTolSq?: number,
+    filled = false,
+): GeometryHit | null {
     switch (geometry.type) {
         case 'Point': {
             const distance = distanceSq(wx, wy, geometry.wx, geometry.wy);
@@ -37,19 +51,18 @@ export function hitTestGeometry(wx: number, wy: number, geometry: WorldGeometry,
         case 'Line':
             return hitTestRings(wx, wy, geometry.rings, lineTolSq);
         case 'Polygon': {
-            if (lineTolSq !== undefined) {
-                return hitTestRings(wx, wy, geometry.rings, lineTolSq);
-            }
             const rings = geometry.rings;
-            const containsPoint = rings.length > 0 &&
+            const inside = () => rings.length > 0 &&
                 pointInRing(wx, wy, rings[0].coords) &&
                 !rings.slice(1).some(hole => pointInRing(wx, wy, hole.coords));
-            return containsPoint ? { wx, wy, distanceSq: 0 } : null;
+            if (lineTolSq === undefined) return inside() ? { wx, wy, distanceSq: 0 } : null;
+            if (filled && inside()) return { wx, wy, distanceSq: 0 };
+            return hitTestRings(wx, wy, rings, lineTolSq);
         }
         case 'Collection': {
             let best: GeometryHit | null = null;
             for (const part of geometry.parts) {
-                const hit = hitTestGeometry(wx, wy, part, lineTolSq, pointTolSq);
+                const hit = hitTestGeometry(wx, wy, part, lineTolSq, pointTolSq, filled);
                 if (hit && (!best || hit.distanceSq < best.distanceSq)) best = hit;
             }
             return best;
