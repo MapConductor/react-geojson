@@ -56,6 +56,7 @@ export function GeoJSONLayer(props: GeoJSONLayerProps): React.ReactElement | nul
     const collector = useMemo(() => new OverlayCollector<GeoJSONFeatureState>(), []);
     const tileServer = useMemo(() => TileServerRegistry.get(), []);
 
+    const renderRevisionRef = useRef(0);
     const rasterStateRef = useRef(
         createRasterLayerState({
             source: {
@@ -147,6 +148,10 @@ export function GeoJSONLayer(props: GeoJSONLayerProps): React.ReactElement | nul
         };
 
         renderer.update(features, dynamicFeatures, layerStyle);
+        // Every update gets a new tile URL. The version counters only move for
+        // child features, so a new `features` array or layer style would
+        // otherwise be served the tiles already cached for the old one.
+        renderRevisionRef.current += 1;
 
         if (features.length === 0 && dynamicFeatures.length === 0) {
             setHasRenderedOnce(false);
@@ -159,7 +164,7 @@ export function GeoJSONLayer(props: GeoJSONLayerProps): React.ReactElement | nul
             template: tileServer.urlTemplate({
                 routeId: groupId,
                 tileSize,
-                cacheKey: String(featureVersion + updateToken),
+                cacheKey: String(renderRevisionRef.current),
             }),
             tileSize,
             maxZoom: GeoJSONDefaults.DEFAULT_MAX_ZOOM,
