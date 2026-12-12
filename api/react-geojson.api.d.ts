@@ -1,7 +1,6 @@
-import { G as GeoJSONFeatureState, a as GeoJSONLayerState, b as GeoJSONFeatureData } from './GeoJSONSeqParser-7GBvl5IV.js';
-export { c as GeoJSONDefaults, d as GeoJSONFeatureFingerPrint, e as GeoJSONGeometry, f as GeoJSONHitTestResult, g as GeoJSONLayerStyle, h as GeoJSONParser, i as GeoJSONSeqParser, j as GeoJSONTileRenderer, L as LonLat, k as argbToCss, l as colorAlpha, m as colorArgb, n as colorBlue, o as colorGreen, p as colorRed, q as colorRgb, r as createGeoJSONFeature } from './GeoJSONSeqParser-7GBvl5IV.js';
+import { GeoJSONFeatureState, GeoJSONLayerState, GeoJSONFeatureData } from '@mapconductor/js-geojson';
+export { GeoJSONDefaults, GeoJSONFeatureData, GeoJSONFeatureFingerPrint, GeoJSONFeatureState, GeoJSONGeometry, GeoJSONHitTestResult, GeoJSONLayerState, GeoJSONLayerStyle, GeoJSONParser, GeoJSONSeqParser, GeoJSONTileRenderer, LonLat, argbToCss, colorAlpha, colorArgb, colorBlue, colorGreen, colorRed, colorRgb, createGeoJSONFeature } from '@mapconductor/js-geojson';
 import React from 'react';
-import '@mapconductor/js-sdk-core';
 
 interface GeoJSONLayerProps {
     state?: GeoJSONLayerState;
@@ -34,5 +33,5 @@ interface GeoJSONFeaturesProps {
 }
 declare function GeoJSONFeatures({ states }: GeoJSONFeaturesProps): null;
 
-export { GeoJSONFeature, GeoJSONFeatureData, GeoJSONFeatureState, GeoJSONFeatures, GeoJSONLayer, GeoJSONLayerState };
+export { GeoJSONFeature, GeoJSONFeatures, GeoJSONLayer };
 export type { GeoJSONFeatureProps, GeoJSONFeaturesProps, GeoJSONLayerProps };

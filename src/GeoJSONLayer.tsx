@@ -14,12 +14,14 @@ import {
     createRasterLayerState,
 } from '@mapconductor/js-sdk-core';
 import { RasterLayer } from '@mapconductor/js-sdk-react';
-import { GeoJSONDefaults } from './GeoJSONDefaults';
-import { GeoJSONTileRenderer } from './GeoJSONTileRenderer';
-import { GeoJSONLayerState } from './GeoJSONLayerState';
-import { GeoJSONFeatureState } from './GeoJSONFeatureState';
-import type { GeoJSONFeatureData } from './GeoJSONFeature';
-import type { GeoJSONFeatureFingerPrint } from './GeoJSONFeatureState';
+import {
+    GeoJSONDefaults,
+    GeoJSONTileRenderer,
+    GeoJSONLayerState,
+    GeoJSONFeatureState,
+    type GeoJSONFeatureData,
+    type GeoJSONFeatureFingerPrint,
+} from '@mapconductor/js-geojson';
 
 // ─── Context ──────────────────────────────────────────────────────────────────
 

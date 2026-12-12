@@ -7,28 +7,28 @@ export {
     colorGreen,
     colorBlue,
     argbToCss,
-} from './GeoJSONDefaults';
+} from '@mapconductor/js-geojson';
 
-export type { LonLat, GeoJSONGeometry } from './GeoJSONGeometry';
+export type { LonLat, GeoJSONGeometry } from '@mapconductor/js-geojson';
 
-export type { GeoJSONFeatureData } from './GeoJSONFeature';
-export { createGeoJSONFeature } from './GeoJSONFeature';
+export type { GeoJSONFeatureData } from '@mapconductor/js-geojson';
+export { createGeoJSONFeature } from '@mapconductor/js-geojson';
 
 export {
     GeoJSONFeatureState,
     type GeoJSONFeatureFingerPrint,
-} from './GeoJSONFeatureState';
+} from '@mapconductor/js-geojson';
 
-export { GeoJSONLayerState } from './GeoJSONLayerState';
+export { GeoJSONLayerState } from '@mapconductor/js-geojson';
 
 export {
     GeoJSONTileRenderer,
     type GeoJSONHitTestResult,
     type GeoJSONLayerStyle,
-} from './GeoJSONTileRenderer';
+} from '@mapconductor/js-geojson';
 
-export { GeoJSONParser } from './GeoJSONParser';
-export { GeoJSONSeqParser } from './GeoJSONSeqParser';
+export { GeoJSONParser } from '@mapconductor/js-geojson';
+export { GeoJSONSeqParser } from '@mapconductor/js-geojson';
 
 export {
     GeoJSONLayer,
