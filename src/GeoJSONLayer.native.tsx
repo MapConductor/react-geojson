@@ -14,15 +14,15 @@ import {
   type NativeMapExtensionDescriptor,
   type NativeMapExtensionEvent,
 } from '@mapconductor/js-sdk-react/native';
-import { GeoJSONDefaults } from './GeoJSONDefaults';
-import type { GeoJSONFeatureData } from './GeoJSONFeature';
 import {
+  GeoJSONDefaults,
   GeoJSONFeatureState,
+  GeoJSONLayerState,
+  type GeoJSONFeatureData,
   type GeoJSONFeatureFingerPrint,
-} from './GeoJSONFeatureState';
-import type { GeoJSONGeometry } from './GeoJSONGeometry';
+  type GeoJSONGeometry,
+} from '@mapconductor/js-geojson';
 import { GeoJSONLayer as WebGeoJSONLayer } from './GeoJSONLayer';
-import { GeoJSONLayerState } from './GeoJSONLayerState';
 
 const GeoJSONFeatureContext = createContext<OverlayCollector<GeoJSONFeatureState> | null>(null);
 const EMPTY_FEATURES: GeoJSONFeatureData[] = [];
